@@ -165,15 +165,16 @@ final class AppModel: ObservableObject {
 
     private func receive(_ snapshot: PowerSnapshot) {
         self.snapshot = snapshot
-        if savedChargeMode == .nativeLimit,
+        if !didRestoreSavedState {
+            didRestoreSavedState = true
+            restoreSavedChargeMode(with: snapshot)
+        }
+        if didRestoreSavedState,
+           savedChargeMode == .nativeLimit,
            snapshot.mcl.enabled,
            (80...100).contains(snapshot.mcl.limit),
            preferredLimit != snapshot.mcl.limit {
             preferredLimit = snapshot.mcl.limit
-        }
-        if !didRestoreSavedState {
-            didRestoreSavedState = true
-            restoreSavedChargeMode(with: snapshot)
         }
         restoreSavedFanPresetIfNeeded(with: snapshot)
         if let last = history.last {
