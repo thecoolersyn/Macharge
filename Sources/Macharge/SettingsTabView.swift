@@ -12,13 +12,14 @@ struct SettingsTabView: View {
                     Text("Settings")
                         .font(.system(size: 19, weight: .semibold))
                         .foregroundStyle(FlowTheme.textPrimary)
-                    Text("Appearance, startup and menu bar behavior")
+                    Text("Appearance, auto-save, startup and menu bar behavior")
                         .font(.system(size: 10.5, weight: .regular))
                         .foregroundStyle(FlowTheme.textTertiary)
                 }
                 .padding(.bottom, 2)
 
                 themeCard
+                autoSaveCard
                 startupCard
                 trayCard
 
@@ -84,6 +85,26 @@ struct SettingsTabView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .flowCard()
+    }
+
+    private var autoSaveCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                LucideIcon(name: "activity", size: 15, color: FlowTheme.system)
+                Text("Auto-save")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(FlowTheme.textPrimary)
+                Spacer(minLength: 0)
+                PillBadge(text: "ON", color: FlowTheme.charge)
+            }
+            Text("Settings are saved automatically and restored on launch: selected tab (defaults to Battery), charge limit and on/off state, hybrid target, battery/adapter isolation, fan preset and custom RPM, theme, °C/°F unit, lid-awake and tray behavior.")
+                .font(.system(size: 10.5, weight: .regular))
+                .foregroundStyle(FlowTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)

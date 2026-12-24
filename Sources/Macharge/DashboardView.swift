@@ -31,7 +31,13 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 struct DashboardView: View {
     @ObservedObject var model: AppModel
-    @State private var tab: AppTab = .battery
+    @State private var tab: AppTab = {
+        if let raw = UserDefaults.standard.string(forKey: SavedKeys.selectedTab),
+           let saved = AppTab(rawValue: raw) {
+            return saved
+        }
+        return .battery
+    }()
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -114,6 +120,7 @@ struct DashboardView: View {
         let selected = tab == item
         return Button {
             tab = item
+            UserDefaults.standard.set(item.rawValue, forKey: SavedKeys.selectedTab)
         } label: {
             HStack(spacing: 9) {
                 LucideIcon(

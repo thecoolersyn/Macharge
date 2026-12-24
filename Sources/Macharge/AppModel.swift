@@ -54,12 +54,54 @@ enum HelperInstallError: Error, LocalizedError {
     }
 }
 
+enum SavedKeys {
+    static let selectedTab = "selectedTab"
+    static let preferredChargeLimit = "preferredChargeLimit"
+    static let hybridTarget = "hybridTargetWatts"
+    static let chargeMode = "savedChargeMode"
+    static let beforeBatteryIsolation = "savedChargeModeBeforeBatteryIsolation"
+    static let beforeAdapterIsolation = "savedChargeModeBeforeAdapterIsolation"
+    static let fanPreset = "savedFanPreset"
+    static let fanCustomRPM = "savedFanCustomRPM"
+}
+
+private enum SavedChargeMode: String {
+    case automatic
+    case nativeLimit
+    case hybrid
+    case batteryIsolation
+    case adapterIsolation
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var snapshot = PowerSnapshot()
     @Published private(set) var history: [PowerSample] = []
-    @Published var preferredLimit: Int = 85
-    @Published var hybridTarget: Double = 5
+    @Published var preferredLimit: Int = {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: SavedKeys.preferredChargeLimit) != nil else { return 85 }
+        return min(100, max(80, defaults.integer(forKey: SavedKeys.preferredChargeLimit)))
+    }() {
+        didSet {
+            UserDefaults.standard.set(preferredLimit, forKey: SavedKeys.preferredChargeLimit)
+        }
+    }
+    @Published var hybridTarget: Double = {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: SavedKeys.hybridTarget) != nil else { return 5 }
+        return min(5, max(1, defaults.double(forKey: SavedKeys.hybridTarget)))
+    }() {
+        didSet {
+            UserDefaults.standard.set(hybridTarget, forKey: SavedKeys.hybridTarget)
+        }
+    }
+    @Published var fanCustomRPM: Double = UserDefaults.standard.double(forKey: SavedKeys.fanCustomRPM) {
+        didSet {
+            if fanCustomRPM > 0 {
+                UserDefaults.standard.set(fanCustomRPM, forKey: SavedKeys.fanCustomRPM)
+            }
+        }
+    }
     @Published var lidAwakeEnabled: Bool = {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: "lidAwakeEnabled") == nil { return true }
@@ -97,24 +139,43 @@ final class AppModel: ObservableObject {
 
     private let controller = PowerController()
     private var didStart = false
+    private var didRestoreSavedState = false
+    private var didRestoreFanPreset = false
     private let historyLimit = 120
 
     func startIfNeeded() {
         guard !didStart else { return }
         didStart = true
+        if savedFanPreset == .auto { didRestoreFanPreset = true }
         controller.start(lidAwakeEnabled: lidAwakeEnabled) { [weak self] snapshot in
             self?.receive(snapshot)
         }
+        controller.setHybridTarget(hybridTarget)
+    }
+
+    private var savedChargeMode: SavedChargeMode {
+        get { SavedChargeMode(rawValue: UserDefaults.standard.string(forKey: SavedKeys.chargeMode) ?? "") ?? .automatic }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: SavedKeys.chargeMode) }
+    }
+
+    private var savedFanPreset: FanPreset {
+        get { FanPreset(rawValue: UserDefaults.standard.string(forKey: SavedKeys.fanPreset) ?? "") ?? .auto }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: SavedKeys.fanPreset) }
     }
 
     private func receive(_ snapshot: PowerSnapshot) {
         self.snapshot = snapshot
-        if snapshot.mcl.enabled, (80...95).contains(snapshot.mcl.limit) {
+        if savedChargeMode == .nativeLimit,
+           snapshot.mcl.enabled,
+           (80...100).contains(snapshot.mcl.limit),
+           preferredLimit != snapshot.mcl.limit {
             preferredLimit = snapshot.mcl.limit
         }
-        if abs(snapshot.hybrid.targetWatts - hybridTarget) > 0.01 {
-            hybridTarget = snapshot.hybrid.targetWatts
+        if !didRestoreSavedState {
+            didRestoreSavedState = true
+            restoreSavedChargeMode(with: snapshot)
         }
+        restoreSavedFanPresetIfNeeded(with: snapshot)
         if let last = history.last {
             if snapshot.sample.timestamp.timeIntervalSince(last.timestamp) >= 0.5 {
                 history.append(snapshot.sample)
@@ -127,18 +188,69 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Re-applies the saved charge/battery mode once after launch. The controller
+    /// still validates conditions (adapter attached, SoC range, helper availability)
+    /// and reports any error through the normal banner.
+    private func restoreSavedChargeMode(with snapshot: PowerSnapshot) {
+        switch savedChargeMode {
+        case .automatic:
+            break
+        case .nativeLimit:
+            if !(snapshot.mcl.enabled && snapshot.mcl.limit == preferredLimit) {
+                controller.applyChargeLimit(enabled: true, limit: preferredLimit)
+            }
+        case .hybrid:
+            if !snapshot.hybrid.enabled {
+                controller.setHybrid(enabled: true, targetWatts: hybridTarget)
+            }
+        case .batteryIsolation:
+            if !snapshot.batteryIsolationActive {
+                controller.setBatteryIsolation(true)
+            }
+        case .adapterIsolation:
+            if !snapshot.isolationActive {
+                controller.setAdapterIsolation(true)
+            }
+        }
+    }
+
+    private func restoreSavedFanPresetIfNeeded(with snapshot: PowerSnapshot) {
+        guard !didRestoreFanPreset else { return }
+        let preset = savedFanPreset
+        guard preset != .auto else {
+            didRestoreFanPreset = true
+            return
+        }
+        guard snapshot.helper.reachable,
+              snapshot.helper.fanCapable,
+              !snapshot.sample.fans.isEmpty else { return }
+        didRestoreFanPreset = true
+        if preset == .custom, fanCustomRPM > 0 {
+            controller.setFanCustomRPM(fanCustomRPM)
+        } else {
+            controller.setFanPreset(preset)
+        }
+    }
+
     // MARK: - Controls
 
     func setMCLEnabled(_ enabled: Bool) {
+        savedChargeMode = enabled ? .nativeLimit : .automatic
         controller.applyChargeLimit(enabled: enabled, limit: preferredLimit)
     }
 
     func setChargeLimit(_ limit: Int) {
         preferredLimit = limit
+        savedChargeMode = .nativeLimit
         controller.applyChargeLimit(enabled: true, limit: limit)
     }
 
     func setHybridEnabled(_ enabled: Bool) {
+        if enabled {
+            savedChargeMode = .hybrid
+        } else if savedChargeMode == .hybrid {
+            savedChargeMode = .nativeLimit
+        }
         controller.setHybrid(enabled: enabled, targetWatts: hybridTarget)
     }
 
@@ -152,10 +264,15 @@ final class AppModel: ObservableObject {
     }
 
     func setFanPreset(_ preset: FanPreset) {
+        savedFanPreset = preset
+        didRestoreFanPreset = true
         controller.setFanPreset(preset)
     }
 
     func setFanCustomRPM(_ rpm: Double) {
+        fanCustomRPM = rpm
+        savedFanPreset = .custom
+        didRestoreFanPreset = true
         controller.setFanCustomRPM(rpm)
     }
 
@@ -171,18 +288,64 @@ final class AppModel: ObservableObject {
     }
 
     func setAdapterIsolation(_ enabled: Bool) {
+        if enabled {
+            if savedChargeMode != .adapterIsolation {
+                var previous = savedChargeMode
+                if previous == .batteryIsolation {
+                    let raw = UserDefaults.standard.string(forKey: SavedKeys.beforeBatteryIsolation) ?? ""
+                    previous = SavedChargeMode(rawValue: raw) ?? .automatic
+                }
+                if previous != .automatic {
+                    UserDefaults.standard.set(previous.rawValue, forKey: SavedKeys.beforeAdapterIsolation)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: SavedKeys.beforeAdapterIsolation)
+                }
+                savedChargeMode = .adapterIsolation
+            }
+        } else if savedChargeMode == .adapterIsolation {
+            let raw = UserDefaults.standard.string(forKey: SavedKeys.beforeAdapterIsolation) ?? ""
+            let previous = SavedChargeMode(rawValue: raw) ?? .automatic
+            savedChargeMode = (previous == .adapterIsolation || previous == .batteryIsolation) ? .automatic : previous
+            UserDefaults.standard.removeObject(forKey: SavedKeys.beforeAdapterIsolation)
+        }
         controller.setAdapterIsolation(enabled)
     }
 
     func setBatteryIsolation(_ enabled: Bool) {
+        if enabled {
+            if savedChargeMode != .batteryIsolation {
+                let previous = savedChargeMode
+                if previous != .automatic {
+                    UserDefaults.standard.set(previous.rawValue, forKey: SavedKeys.beforeBatteryIsolation)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: SavedKeys.beforeBatteryIsolation)
+                }
+                savedChargeMode = .batteryIsolation
+            }
+        } else if savedChargeMode == .batteryIsolation {
+            let raw = UserDefaults.standard.string(forKey: SavedKeys.beforeBatteryIsolation) ?? ""
+            let previous = SavedChargeMode(rawValue: raw) ?? .automatic
+            savedChargeMode = (previous == .batteryIsolation || previous == .adapterIsolation) ? .automatic : previous
+            UserDefaults.standard.removeObject(forKey: SavedKeys.beforeBatteryIsolation)
+        }
         controller.setBatteryIsolation(enabled)
     }
 
     func restoreAutomatic() {
+        savedChargeMode = .automatic
+        savedFanPreset = .auto
+        didRestoreFanPreset = true
+        UserDefaults.standard.removeObject(forKey: SavedKeys.beforeBatteryIsolation)
+        UserDefaults.standard.removeObject(forKey: SavedKeys.beforeAdapterIsolation)
         controller.restoreAutomatic()
     }
 
     func emergencyReset() {
+        savedChargeMode = .automatic
+        savedFanPreset = .auto
+        didRestoreFanPreset = true
+        UserDefaults.standard.removeObject(forKey: SavedKeys.beforeBatteryIsolation)
+        UserDefaults.standard.removeObject(forKey: SavedKeys.beforeAdapterIsolation)
         controller.emergencyReset()
     }
 

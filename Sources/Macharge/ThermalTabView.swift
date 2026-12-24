@@ -57,17 +57,28 @@ struct ThermalTabView: View {
             .padding(.bottom, 18)
         }
         .onAppear {
-            if !didInitSlider, let first = fans.first {
-                customRPM = control.targetRPM ?? max(first.minRPM, min(first.maxRPM, first.currentRPM))
-                didInitSlider = true
-            }
+            initializeSlider(fans: fans, control: control)
         }
         .onChange(of: fans) { _, newFans in
-            if !didInitSlider, let first = newFans.first {
-                customRPM = control.targetRPM ?? max(first.minRPM, min(first.maxRPM, first.currentRPM))
-                didInitSlider = true
+            if !didInitSlider {
+                initializeSlider(fans: newFans, control: control)
             }
         }
+        .onChange(of: customRPM) { _, newValue in
+            if didInitSlider {
+                model.fanCustomRPM = newValue
+            }
+        }
+    }
+
+    private func initializeSlider(fans: [FanInfo], control: FanControlState) {
+        guard !didInitSlider, let first = fans.first else { return }
+        let saved = model.fanCustomRPM
+        let initial = saved > 0
+            ? saved
+            : (control.targetRPM ?? max(first.minRPM, min(first.maxRPM, first.currentRPM)))
+        customRPM = max(first.minRPM, min(first.maxRPM, initial))
+        didInitSlider = true
     }
 
     private func header(fans: [FanInfo], control: FanControlState, thermals: ThermalSnapshot) -> some View {
