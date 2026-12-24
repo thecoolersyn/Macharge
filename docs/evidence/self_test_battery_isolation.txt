@@ -1,0 +1,8 @@
+MacPowerFlow battery isolation exercise
+original MCL: enabled=true limit=80
+baseline: soc=95% mcl=on/80 battery=-5.91 W adapter=0.20 W state=firmwareDrain
+after enable: active=true mcl=on/95 soc=95% battery=+0.00 W adapter=5.46 W error=nil
+isolation check: PASS
+after disable: active=false mcl=on/80 battery=-4.94 W restored=PASS error=nil
+restored original MCL: enabled=true limit=80
+RESULT: PASS

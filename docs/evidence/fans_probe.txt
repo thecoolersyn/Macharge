@@ -1,0 +1,21 @@
+# Read-only SMC fan probe on MacBook Pro Mac14,7 (Apple M2, macOS 27.2.1)
+# Command: compiled CSMC fanprobe (read-only) from scratchpad
+FNum = 1
+F0Ac (actual RPM) = ~7146–7252 (live)
+F0Mn (min RPM)    = 1199.00
+F0Mx (max RPM)    = 7199.00
+F0Tg (target RPM) = 7199.00 (as set by Macs Fan Control before testing)
+F0Md (mode)       = 1 (manual; 0 = automatic)
+F0Dc              = 0.75
+Tp0D              = 60–65 C
+
+# Helper fan command tests (installed helper log /Library/Logs/Macharge/helper.log)
+# 2026-12-24T10:48:12Z fan manual target 3000 RPM
+# 2026-12-24T10:48:15Z fan auto restore failed: F0Md readback mismatch (expected 0, got Optional(1))
+#   -> caused by Macs Fan Control reasserting F0Md=1 on the same keys
+# 2026-12-24T10:51:47Z fan manual target 3000 RPM
+# 2026-12-24T10:51:51Z fans restored to automatic
+# After FANHOLD 3000: F0Tg=3000.00, F0Md=1, F0Ac moving toward 3000
+# After FANAUTO: F0Tg=1200.00, F0Md=0, F0Ac declining to automatic speed
+# Separate Macs Fan Control (com.crystalidea.macsfancontrol.smcwrite) was running
+# and rewrote F0Tg=7199 / F0Md=1 within ~3 s; the Thermal tab warns to quit it.

@@ -1,0 +1,10 @@
+[2026-12-24T01:18:48Z] [macharge-helper] started; CHIE present; adapter connected
+[2026-12-24T01:18:48Z] [macharge-helper] listening on /var/run/macharge-helper.sock (uid 0)
+[2026-12-24T01:19:13Z] [macharge-helper] adapter inhibited (CHIE=0x08), lease 30s
+[2026-12-24T01:19:20Z] [macharge-helper] adapter reconnected (CHIE=0x00)
+[2026-12-24T01:20:01Z] [macharge-helper] adapter inhibited (CHIE=0x08), lease 4s
+[2026-12-24T01:20:06Z] [macharge-helper] lease expired; adapter reconnected
+[2026-12-24T01:21:29Z] [macharge-helper] adapter inhibited (CHIE=0x08), lease 12s
+[2026-12-24T01:21:37Z] [macharge-helper] adapter reconnected (CHIE=0x00)
+[2026-12-24T01:31:43Z] [macharge-helper] adapter inhibited (CHIE=0x08), lease 12s
+[2026-12-24T01:31:50Z] [macharge-helper] adapter reconnected (CHIE=0x00)

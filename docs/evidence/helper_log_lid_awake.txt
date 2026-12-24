@@ -1,0 +1,8 @@
+[2026-12-24T10:09:53Z] [macharge-helper] SleepDisabled=1 set by helper
+[2026-12-24T10:09:53Z] [macharge-helper] holding SleepDisabled (lease 12s, owned=true)
+[2026-12-24T10:12:59Z] [macharge-helper] SleepDisabled hold released
+[2026-12-24T10:12:59Z] [macharge-helper] SleepDisabled hold released
+[2026-12-24T10:12:59Z] [macharge-helper] SleepDisabled hold released
+[2026-12-24T10:12:59Z] [macharge-helper] SleepDisabled hold released
+[2026-12-24T10:13:00Z] [macharge-helper] SleepDisabled=1 set by helper
+[2026-12-24T10:13:00Z] [macharge-helper] holding SleepDisabled (lease 12s, owned=true)

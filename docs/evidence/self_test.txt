@@ -1,0 +1,11 @@
+MacPowerFlow self-test
+device: Mac14,7 · Apple M2 · macOS 27.2.1 (26B131) architecture=arm64
+--- sample 1/1 ---
+adapter: 4.660 W  20.196 V  0.231 A  attachedSMC=true  contract=45 W USB-C PD contract
+battery: +0.000 W  12.364 V  +0.000 A  35.1 C  soc=85  charging=false  state=acIdle
+system(derived): 4.660 W   pstr(raw): 5.656 W   ncr=0x01000000  extConnected=true  chie=0x00
+power source (IOPS): AC Power
+SMC present: AC-W,B0AC,B0AP,B0AV,CHIE,ID0R,PDTR,PSTR,TB0T,VD0R
+SMC no value: ACLC,CH0B,CH0C,CH0I,CH0J,CHTE,bfD0,bfE0,bfF0
+MCL: supported=true enabled=true limit=85 optimized=true available=80,85,90,95,100 error=nil
+helper: installedOnDisk=true reachable=true holding=false chie=false acw=1 lease=0 error=nil

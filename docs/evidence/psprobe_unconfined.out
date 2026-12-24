@@ -1,0 +1,484 @@
+{
+    "Battery Provides Time Remaining" = 1;
+    Current = 0;
+    "Current Capacity" = 85;
+    DesignCycleCount = 300;
+    "Hardware Serial Number" = D862274A0GHL3L2E2;
+    "Is Charged" = 0;
+    "Is Charging" = 0;
+    "Is Present" = 1;
+    "LPM Active" = 0;
+    "Max Capacity" = 100;
+    Name = "InternalBattery-0";
+    "Power Source ID" = 27525219;
+    "Power Source State" = "AC Power";
+    "Time to Empty" = 0;
+    "Time to Full Charge" = 0;
+    "Transport Type" = Internal;
+    Type = InternalBattery;
+}
+{
+    AdapterID = 0;
+    AdapterPowerTier = 2;
+    AdapterVoltage = 20000;
+    Current = 2250;
+    FamilyCode = "-536854518";
+    IsWireless = 0;
+    PMUConfiguration = 2250;
+    UsbHvcHvcIndex = 3;
+    UsbHvcMenu =     (
+                {
+            Index = 0;
+            MaxCurrent = 3000;
+            MaxVoltage = 5000;
+        },
+                {
+            Index = 1;
+            MaxCurrent = 3000;
+            MaxVoltage = 9000;
+        },
+                {
+            Index = 2;
+            MaxCurrent = 3000;
+            MaxVoltage = 15000;
+        },
+                {
+            Index = 3;
+            MaxCurrent = 2250;
+            MaxVoltage = 20000;
+        }
+    );
+    Watts = 45;
+}
+== IOPowerSources ==
+blob=0x104346420
+power sources count=1
+--- source 0 ---
+providing type=AC Power
+adapter details=0x104348640
+time remaining estimate=-2.0
+
+== PowerUI ==
+dlopen=0x373f77110 err=
+PowerUISmartChargeClient class=0x280025058
+methods (76):
+  clientName
+  log
+  setLog:
+  resetDevelopmentMode
+  status
+  fullChargeDeadlineWithHandler:
+  .cxx_destruct
+  isMCLCurrentlyEnabledWithHandler:
+  dealloc
+  listMonitorSignals
+  isOBCSupported
+  isOBCEngagedOrChargeLimitedWithHandler:
+  availableChargeLimitsWithHandler:
+  isDEoCSupported
+  setClientName:
+  isMCLSupportedWithHandler:
+  isMCLSupported
+  connection
+  isDEoCCurrentlyEnabledWithHandler:
+  isDEoCSupportedWithHandler:
+  powerLogStatus
+  isSmartChargingCurrentlyEnabledWithHandler:
+  setConnection:
+  currentRecommendedChargeLimitWithHandler:
+  isOBCSupportedWithHandler:
+  enterDevelopmentMode
+  initWithClientName:
+  availableChargeLimitsWithError:
+  getMCLLimitWithError:
+  setMCLLimit:error:
+  temporarilyOverrideMCLTargetSoC:error:
+  isOBCEngaged:asDesktopDevice:chargingOverrideAllowed:withError:
+  enableSmartChargingWithHandler:
+  setDesktopMode:
+  setState:error:
+  currentChargeLimit:
+  currentRecommendedChargeLimitWithError:
+  disableDEoC:
+  disableDEoCWithHandler:
+  disableMCL:
+  disableMCLWithHandler:
+  disableSmartCharging:
+  disableSmartChargingWithHandler:
+  enableDEoC:
+  enableDEoCWithHandler:
+  enableMCL:
+  enableMCLWithHandler:
+  enableSmartCharging:
+  engageFrom:until:repeatUntil:overrideAllSignals:
+  fullChargeDeadline:
+  getDEoCPredictions:
+  getMCLLimitWithHandler:
+  initWithClientName:listenerEndpoint:
+  isDEoCCurrentlyEnabled:
+  isMCLCurrentlyEnabled:
+  isOBCEngaged:
+  isOBCEngaged:chargeLimit:chargingOverrideAllowed:withError:
+  isOBCEngaged:isMaxChargeLimited:chargingOverrideAllowed:withError:
+  isOBCEngagedAsDesktopDevice:chargingOverrideAllowed:withError:
+  isOBCEngagedAsDesktopDeviceWithHandler:
+  isSmartChargingCurrentlyEnabled:
+  lastUsedLeewayWithError:
+  legacy_client_isOBCEngagedWithHandler:
+  resetDesktopMode
+  resetEngagementOverride
+  setDEoCState:error:
+  setMCLLimit:withHandler:
+  simulateCurrentOutputAsOfDate:overrideAllSignals:withError:
+  smartChargingUIState:chargeLimit:chargingOverrideAllowed:withError:
+  temporarilyDisableMCL:
+  temporarilyDisableMCLWithHandler:
+  temporarilyDisableSmartCharging:
+  temporarilyDisableSmartChargingWithHandler:
+  temporarilyEnableCharging:
+  temporarilyEnableChargingWithHandler:
+  temporarilyOverrideMCLTargetSoC:withHandler:
+class methods:
+  +remoteInterface
+PowerUISmartChargeManager class=0x280025030
+methods (330):
+  trialManager
+  monitors
+  handleAlarmEvent:
+  defaultsDomain
+  setEngagementsLastMonthBucket:
+  log
+  becameOBCEligible
+  setTemporarilyDisabled:until:
+  setLog:
+  resetDevelopmentMode
+  mcmLog
+  initWithDefaultsDomain:contextStore:beforeHandlingBatteryChangeCallback:afterHandlingBatteryChangeCallback:
+  setTimer:
+  setPotentialUnplugDate:
+  setPredictorType:
+  setDeadlineSignalID:
+  predictorType
+  analyticsManager
+  engageManualChargeLimit
+  simulateCurrentOutputAsOfDate:overrideAllSignals:withHandler:
+  setDeocFeatureState:
+  setBdcDataManager:
+  disabledUntilDate
+  idleDurationWithEngagedCheckpoints:withTopOffStartCheckpoints:withDisabledCheckpoints:withTopOffStart:withIdleStart:withTemporarilyDisabledStart:withPluginEnd:
+  fullChargeDeadlineWithHandler:
+  setLastReportedNumberOfPluginEvents:
+  setNotificationCenter:
+  setAnalyticsManager:
+  setService:
+  stringFromState:
+  sendHistoricalDEoCEngagementEventToCA:
+  setTrialManager:
+  setDate:forPreferenceKey:
+  setCheckpoint:withSelector:
+  setDisabledUntilDate:
+  monitor:maySuggestNewFullChargeDeadline:
+  setMedianPluginLength:
+  startAllMonitoring
+  readStringForPreferenceKey:
+  listener:shouldAcceptNewConnection:
+  smartTopOffFailureNotificationAtBatteryLevel:withDate:
+  queue
+  setLastNonEngagementSignalID:
+  tempDisableMCL
+  resetDeviceHasLegitimateUsage
+  setRecommendedLimit:
+  .cxx_destruct
+  checkpoint
+  lastBatteryLevel
+  readDateForPreferenceKey:
+  notificationCenter
+  setReachedTargetSoC:
+  bdcDataManager
+  recomputeEmpiricalTimeToFullCharge
+  chargePrediction:fullyCharged:previousCheckpoint:predictor:
+  client:temporarilyOverrideMCLTargetSoC:withHandler:
+  medianPluginLength
+  evaluateIfDesktopDevice
+  createPowerAssertion
+  postOBCNotificationWithTopOff:
+  shouldDisableChargingAsOfDate:atBatteryLevel:overrideAllSignals:withPredictor:bypassSaved:
+  setEmpiricalTimeToFullChargeDurationMinutes:
+  readNumberForPreferenceKey:
+  reachedTargetSoC
+  addEngagementFromDate:withDuration:
+  setTemporarilyDisabled:
+  setLastComputedSignalDeadline:
+  setString:forPreferenceKey:
+  requestPeriodicCheck
+  adjustedFullChargeDeadlineWithSignals:withDesktopMode:withFullChargeDeadline:withResult:
+  potentialUnplugDate
+  cacheCurrentDEoCBehaviorForced:
+  resetState
+  listener
+  isMCLCurrentlyEnabledWithHandler:
+  fullChargeDeadlineOverride
+  empiricalTimeToFullChargeDurationMinutes
+  setCurrentState:
+  currentChargeLimit
+  currentState
+  powerStateChangedCallback
+  enableMCL
+  recentEngagements
+  computeSignalDeadline
+  currentChargeLimitWithHandler:
+  uiDeadlineFromFullChargeDeadline:atDate:
+  setListener:
+  lastNonEngagementSignalID
+  dispatchAlarmAfter:withName:
+  setEngagementTimeOverride:
+  setLastChargerWasWireless:
+  setMCLLimit:
+  setEncounteredTLCDuringTopOff:
+  lastPluginStatus
+  debounceOverride
+  setSleepWakeMonitor:
+  listMonitorSignals
+  engagementsLastMonthBucket
+  constructAnalyticsStatusFromEvents:
+  loadModeOfOperation
+  deviceWasRecentlyConnectedToCharger
+  service
+  setAfterBatteryCallback:
+  recordDEoCAnalytics:
+  sendDEoCAnalyticsToCA:
+  lastReportedNumberOfPluginEvents
+  stopAllMonitoring
+  beforeBatteryCallback
+  setVerboseLog:
+  setPreviousPowerLogStatus:
+  deviceHasOverriddenLegitimateUsageDetection
+  setUiDeadline:
+  smartChargingUIStateWithHandler:
+  projectedBatteryLevelForDuration:withInitialBatteryLevel:
+  disableDEoC
+  verboseLog
+  clearManualChargeLimit
+  manualChargeLimitWasEverEnabled
+  enabled
+  setMcmLog:
+  signalDeadline
+  sendBDCData:withMessage:
+  setManualChargeLimitWasEverEnabled:
+  registerBDCXPC
+  client:setState:withHandler:
+  setCheckpoint:
+  forceDEoCReevaluation
+  uiDeadline
+  cleanupOverrides
+  deviceHasEnoughPluggedInTime
+  enableDEoC
+  setModelDesktopModePredictor:
+  shouldDisableChargingAtBatteryLevel:withPredictor:
+  promptBDCToQueryCurrentState
+  deocCurrentStatusLock
+  statusWithHandler:
+  setLastFullyCharged:
+  isOBCEngagedOrChargeLimitedWithHandler:
+  sendChargeLimitRecommendationAnalytics
+  setPreviousDecisionMakerID:
+  shouldOBCRoutineReengage
+  evaluateIfDesktopDeviceForced:
+  setLastBatteryLevel:
+  setModeOfOperation:
+  currentLeewayWithHandler:
+  getUISoCChargeLimit
+  lastChargerWasWireless
+  mclOverridenUntilDate
+  setSavedMCLTargetSoC:
+  updateCurrentDEoCStatusAsGaugingMitigated
+  setDesktopMode:withHandler:
+  stringFromDecisionMaker:decisionDate:
+  desktopModeOverride
+  temporarilyDisabled
+  recordAnalytics
+  reportBatteryHealthMetrics
+  deocCacheCurrentStateLock
+  setDeocCurrentStatusLock:
+  availableChargeLimitsWithHandler:
+  modeOfOperation
+  setPowerlogToken:
+  isDEoCSupported
+  previousDecisionMakerID
+  requestPeriodicCheckWithDuration:withAlarmKey:
+  lastComputedSignalDeadline
+  clearPluginTimeline
+  setDefaultsDomain:
+  clearMCLOverride
+  setManualChargeLimitStatus:
+  setDebounceOverride:
+  setChargingController:
+  bdcConnection
+  isMCLSupportedWithHandler:
+  stringFromInterval:
+  setOBCReengagementEvaluated:
+  isMCLSupported
+  checkWhetherMCLTempDisablementCanBeClearedOnPlugin:
+  engagementTimeOverride
+  handleCallback
+  encounteredTLCDuringTopOff
+  monitorMayInvalidateDEoCCache:
+  setChargeLimitToken:
+  deocFeatureState
+  client:setMCLLimit:withHandler:
+  updateTimeLineForCurrentBatteryLevel:withIsExternalConnected:forDate:
+  xpcCallbackQueue
+  durationToFullChargeFromBatteryLevel:
+  overrideAllSignals
+  isDEoCCurrentlyEnabledWithHandler:
+  mostRecentOBCModeOfoperationFromTimeline
+  deadlineSignalID
+  context
+  modelTwoStagePredictor
+  pluginTimelineAddEvent:atDate:withBatteryLevel:
+  handleUnplugAtDate:withBatteryLevel:
+  setBdcConnection:
+  set_hasLegitimateUsage:
+  lastFullyCharged
+  mclDisabledUntilDate
+  recallPeriodicCheck
+  afterBatteryCallback
+  client:setDEoCState:withHandler:
+  setLastDesktopModeChangeDate:
+  handleNotificationResponse:
+  disableCharging
+  engageFrom:until:repeatUntil:overrideAllSignals:withHandler:
+  setCheckpoint:withSelector:forceWrite:
+  watchIsInternalAndCarrySwitchDisabled
+  handleCallback:
+  setRepeatEngagementOverrideEndDate:
+  handleNewBatteryLevelForMCL:whileExternalConnected:
+  setBatteryMitigationManager:
+  handleTopOffSupervisorEvent
+  setBecameOBCEligible:
+  setContext:
+  fullChargeDeadline
+  resourceHint
+  isDEoCSupportedWithHandler:
+  powerLogStatus
+  handleDebounceTimerEvent
+  availableChargeLimits
+  recommendedLimit
+  updateChargingTimeSaved
+  previousDecisionMakerDate
+  setSignalsIgnored:
+  isExternalConnected
+  _submitEngagementEventWithBatteryLevel:eventType:
+  ttrURLforBatteryLevel:withDate:
+  setResourceHint:
+  setDeocCacheCurrentStateLock:
+  setMonitors:
+  manualChargeLimitStatus
+  isSmartChargingCurrentlyEnabledWithHandler:
+  sleepWakeMonitor
+  handleNewPluginWithBatteryLevel:pluginDate:
+  checkpointKP
+  setModelTwoStagePredictor:
+  checkpointNameFromCheckpoint:
+  setFullChargeDeadlineOverride:
+  setLastInterruptedTime:
+  setEnabled:
+  setSignalDeadline:
+  updateDecisionMakerID:withCheckpoint:
+  currentRecommendedChargeLimit
+  temporarilyOverrideMCLTargetSoC:
+  OBCReengagementEvaluated
+  constructDailyStats:
+  lastDesktopModeChangeDate
+  previousPowerLogStatus
+  signalsIgnored
+  legacy_isOBCEngagedWithHandler:
+  evaluateIfDEoCDevice
+  setQueue:
+  timeStringFromDate:
+  setRemoteOBCEngaged:
+  evaluateChargeLimitRecommendationForced:
+  handleTopOffSupervisorEventInternal
+  totalTemporarilyDisabledHours:withEngagements:withPluginEnd:
+  incomingBDCRequest:
+  repeatEngagementOverrideEndDate
+  loadDefaultsIsInitialLoad:
+  isDeviceWithLegitimateUsage
+  lastAcquiredLocation
+  disableMCL
+  durationToFullChargeFromBatteryLevel:includeTLCDelay:
+  readAndRemoveRecentEngagements
+  handleInternalCarryPromptEvent
+  set_fullChargeDeadline:
+  eligibleEngagementIntervalFromTimelineEvents:
+  enableCharging
+  chargingController
+  chargeLimitToken
+  savedMCLTargetSoC
+  setNumber:forPreferenceKey:
+  dailyStatsFromLastReported:
+  getDEoCPredictionsWithHandler:
+  setMclOverridenUntilDate:
+  updateSleepWakeNotificationsState
+  releasePowerAssertion
+  currentRecommendedChargeLimitWithHandler:
+  resetDesktopModeWithHandler:
+  constructAnalyticsStatus
+  updateNotificationSettings:
+  _fullChargeDeadline
+  setPowerLogStatus:
+  defaultDateToDisableUntilGivenDate:
+  remoteOBCEngaged
+  handleXPCActivityOnBoot
+  handleNewBatteryLevel:whileExternalConnected:fullyCharged:
+  totalTopOffDurationWithTopOffStartCheckpoints:withFullyChargedCheckpoints:withTopOffStart:withFullyChargedDate:withPluginEnd:
+  getCurrentSystemChargeLimit
+  mclTargetSoC
+  resetEngagementOverrideWithHandler:
+  sendLegacyData
+  loadCheckpoint
+  client:getMCLLimitWithHandler:
+  reportMonthlyData
+  addPowerLogEventForCheckpoint:decisionSignalID:decisionDate:
+  setBeforeBatteryCallback:
+  isOBCSupportedWithHandler:
+  shouldDisableChargingOverrideModel:
+  _hasLegitimateUsage
+  isDesktopDevice
+  reportAggDKeys:
+  genericOBCFailureNotification:
+  ttrURLforGenericFailure:
+  clearAllNotificationState
+  setXpcCallbackQueue:
+  setMclDisabledUntilDate:
+  currentDecisionMaker
+  setLastPluginStatus:
+  setMclTargetSoC:
+  timer
+  powerlogToken
+  setCheckpointKP:
+  setAssertionID:
+  setPreviousDecisionMakerDate:
+  setIsDesktopDevice:
+  updateAnalyticsWithPluginMetrics:withBatteryLevel:
+  setOverrideAllSignals:
+  assertionID
+  lastInterruptedTime
+  periodicCheckDuration
+  enterDevelopmentMode
+  modelDesktopModePredictor
+  powerLogStatusWithHandler:
+  batteryMitigationManager
+  setFullChargeDeadline:forDesktopMode:
+  tmpDisableMCLViaClient:withHandler:
+  updateResourceHint
+client=0x10433c4e0
+isMCLSupported=1
+isMCLCurrentlyEnabled=1 err=nil
+getMCLLimit=85 err=nil
+isSmartChargingCurrentlyEnabled=1 err=nil
+uiState ok=1 state=0 limit=100 override=0 err=nil
+
+== prefs ==
+host=kCFPreferencesAnyHost keys=(nil)
+host=kCFPreferencesCurrentHost keys=(nil)

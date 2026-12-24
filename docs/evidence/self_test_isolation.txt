@@ -1,0 +1,9 @@
+MacPowerFlow isolation controller exercise
+original MCL: enabled=true limit=85
+telemetry updates: 3
+baseline: isolation=false mcl=on/85 helper=reachable:true holding:false chie=0x00 adapter=11.40 W battery=+0.00 W state=acIdle
+after HOLD: isolation=true mcl=off/100 helper=reachable:true holding:true chie=0x08 adapter=0.20 W battery=-5.36 W state=adapterIsolated
+hold check: PASS
+after RELEASE: isolation=false mcl=on/85 helper=reachable:true holding:false chie=0x00 adapter=11.27 W battery=+0.00 W state=acIdle
+release/restore check: PASS
+restored original MCL: enabled=true limit=85

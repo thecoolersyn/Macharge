@@ -1,0 +1,14 @@
+MacPowerFlow hybrid capped-pulse exercise: target 5.0 W, duration 35 s
+original MCL: enabled=true limit=90
+baseline: soc=91% mcl=on/90 battery=-7.08 W
+hybrid enabled=true phase=charging error=nil
+t= 5.1s phase=charging soc=91% limit=92 batt=+0.00 W adapter=9.39 W avg=5.20 W peak=13.24 W pulses=4
+t=10.1s phase=hold soc=91% limit=91 batt=+0.00 W adapter=9.02 W avg=5.39 W peak=13.33 W pulses=5
+t=15.1s phase=hold soc=91% limit=91 batt=+0.00 W adapter=5.78 W avg=5.37 W peak=13.33 W pulses=7
+t=20.0s phase=charging soc=91% limit=92 batt=+0.00 W adapter=10.99 W avg=4.70 W peak=13.33 W pulses=9
+t=25.0s phase=hold soc=91% limit=91 batt=+0.00 W adapter=10.61 W avg=4.82 W peak=13.33 W pulses=10
+t=30.0s phase=settling soc=91% limit=91 batt=+13.47 W adapter=6.40 W avg=4.97 W peak=13.47 W pulses=12
+t=35.0s phase=settling soc=91% limit=91 batt=+0.00 W adapter=5.77 W avg=4.59 W peak=13.47 W pulses=13
+RESULT: target=5.00 W measuredAverage=4.59 W min=0.00 max=13.47 maxDeviationFromTarget=8.47 W chargeSeconds=7.6 holdSeconds=27.4 pulses=13 controllerAvg=4.14 W controllerPeak=13.47 W
+stopped: hybrid=false phase=off mcl=on/91 soc=91% error=nil
+restored original MCL: enabled=true limit=90

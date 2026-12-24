@@ -1,0 +1,4 @@
+MacPowerFlow lid-awake exercise
+enabled: enabled=true active=true lidClosed=true sleepDisabled=true helperCapable=true helperReachable=true sleepHeld=true error=nil
+disabled: enabled=false active=false lidClosed=true sleepDisabled=true helperCapable=true sleepHeld=false error=nil
+RESULT: PASS
