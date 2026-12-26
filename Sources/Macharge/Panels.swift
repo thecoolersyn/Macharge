@@ -274,7 +274,7 @@ struct ChargeLimitPanel: View {
     var body: some View {
         let snapshot = model.snapshot
         let mcl = snapshot.mcl
-        let locked = snapshot.isolationActive || snapshot.hybrid.enabled || snapshot.batteryIsolationActive
+        let locked = snapshot.isolationActive || snapshot.hybrid.enabled || snapshot.batteryIsolationActive || snapshot.batteryIsolationArmed
 
         VStack(alignment: .leading, spacing: 13) {
             HStack {
@@ -343,8 +343,8 @@ struct ChargeLimitPanel: View {
                     bullet("Disabled while adapter isolation is active.")
                 } else if snapshot.hybrid.enabled {
                     bullet("Disabled while hybrid charge mode is active; stop hybrid first to change the ceiling.")
-                } else if snapshot.batteryIsolationActive {
-                    bullet("Disabled while battery isolation is active; stop battery isolation first to change the ceiling.")
+                } else if snapshot.batteryIsolationActive || snapshot.batteryIsolationArmed {
+                    bullet("Disabled while battery isolation is active or armed; stop battery isolation first to change the ceiling.")
                 }
                 if let error = mcl.error {
                     Text(error)
@@ -385,6 +385,7 @@ struct HybridPanel: View {
             && (80...98).contains(sample.soc)
             && !snapshot.isolationActive
             && !snapshot.batteryIsolationActive
+            && !snapshot.batteryIsolationArmed
         let badgeText: String = {
             if active {
                 switch hybrid.phase {
@@ -478,8 +479,8 @@ struct HybridPanel: View {
                 bullet("Uses PowerUI only (no root), needs SoC 80–98%. Stopping leaves a native hold at the current SoC; shallow micro-cycles are expected.")
                 if snapshot.isolationActive {
                     bullet("Unavailable while adapter isolation is active.")
-                } else if snapshot.batteryIsolationActive {
-                    bullet("Unavailable while battery isolation is active; turn it off first.")
+                } else if snapshot.batteryIsolationActive || snapshot.batteryIsolationArmed {
+                    bullet("Unavailable while battery isolation is active or armed; turn it off first.")
                 } else if sample.soc < 80 {
                     Text("Charge to at least 80% first (PowerUI's charge-limit floor is 80%).")
                         .font(.system(size: 10, weight: .semibold))
@@ -685,6 +686,8 @@ struct BatteryIsolationPanel: View {
         let snapshot = model.snapshot
         let sample = snapshot.sample
         let active = snapshot.batteryIsolationActive
+        let armed = snapshot.batteryIsolationArmed || active
+        let waiting = armed && !active
         let available = snapshot.mcl.supported
             && sample.adapterAttachedSMC
             && (80...100).contains(sample.soc)
@@ -692,13 +695,14 @@ struct BatteryIsolationPanel: View {
             && !snapshot.hybrid.enabled
         let badgeText: String = {
             if active { return "ACTIVE · ON ADAPTER" }
+            if waiting { return "WAITING FOR ADAPTER" }
             if available { return "READY" }
             if !snapshot.mcl.supported { return "UNAVAILABLE" }
             if snapshot.hybrid.enabled { return "HYBRID ON" }
             if snapshot.isolationActive { return "ADAPTER ISOLATED" }
             return "UNAVAILABLE"
         }()
-        let badgeColor: Color = active ? FlowTheme.charge : (available ? FlowTheme.system : FlowTheme.textSecondary)
+        let badgeColor: Color = active ? FlowTheme.charge : (waiting ? FlowTheme.warning : (available ? FlowTheme.system : FlowTheme.textSecondary))
 
         VStack(alignment: .leading, spacing: 13) {
             HStack {
@@ -714,36 +718,46 @@ struct BatteryIsolationPanel: View {
                         .foregroundStyle(FlowTheme.textPrimary)
                     Text(active
                          ? "Native hold at \(snapshot.mcl.limit)%; battery current sits near 0 W and the adapter powers the Mac."
-                         : "Holds the native charge limit at the current SoC so apps draw from the adapter, not the battery.")
+                         : (waiting
+                            ? "Armed. Reconnect the adapter and isolation resumes automatically at 80%+ SoC."
+                            : "Holds the native charge limit at the current SoC so apps draw from the adapter, not the battery."))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(FlowTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Toggle("", isOn: Binding(
-                    get: { active },
+                    get: { armed },
                     set: { model.setBatteryIsolation($0) }
                 ))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .tint(FlowTheme.charge)
-                .disabled(!active && !available)
+                .disabled(!armed && !available)
             }
 
             HStack(spacing: 8) {
                 isolationStat("Adapter", formatWatts(sample.adapterPower), FlowTheme.adapter)
                 isolationStat("Battery", formatWatts(sample.batteryPower, signed: true), (sample.batteryPower ?? 0) < -0.25 ? FlowTheme.discharge : FlowTheme.charge)
-                isolationStat("Hold", active ? "\(snapshot.mcl.limit)%" : "—", FlowTheme.system)
+                isolationStat("Hold", active ? "\(snapshot.mcl.limit)%" : (waiting ? "Armed" : "—"), active || waiting ? FlowTheme.system : FlowTheme.textTertiary)
             }
 
             VStack(alignment: .leading, spacing: 5) {
                 bullet("Uses PowerUI only (no root): sets Manual Charge Limit to the current SoC and keeps it there, so the battery rests at ~0 W.")
                 bullet("The adapter carries the whole Mac. If total system load exceeds the adapter's capability, firmware can still supplement from the battery; the battery stat shows any negative current.")
-                bullet("Stops on unplug, SoC below 80%, or external limit change; stopping restores the previous charge-limit setting. On quit the saved previous setting is restored.")
+                bullet("Unplug pauses the hold and restores the previous limit; while armed it keeps watching and resumes isolation automatically when the adapter is reconnected and SoC is at least 80%.")
                 if snapshot.hybrid.enabled {
                     bullet("Stop hybrid charge mode before enabling battery isolation.")
                 } else if snapshot.isolationActive {
                     bullet("Turn off adapter isolation first.")
+                } else if waiting && !sample.adapterAttachedSMC {
+                    Text("Waiting for the adapter — isolation will resume automatically when connected.")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(FlowTheme.system)
+                } else if waiting && sample.soc < 80 {
+                    Text("Waiting for at least 80% charge before resuming isolation.")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(FlowTheme.warning)
                 } else if !sample.adapterAttachedSMC {
                     Text("Connect the adapter to enable battery isolation.")
                         .font(.system(size: 10, weight: .semibold))
@@ -757,7 +771,7 @@ struct BatteryIsolationPanel: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .flowCard(highlighted: active)
+        .flowCard(highlighted: active || waiting)
     }
 
     private func isolationStat(_ title: String, _ value: String, _ color: Color) -> some View {

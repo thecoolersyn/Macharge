@@ -277,6 +277,10 @@ final class AppModel: ObservableObject {
         controller.setFanCustomRPM(rpm)
     }
 
+    func reassertFanControl() {
+        controller.refreshFanHold()
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             try LoginItemManager.setEnabled(enabled)

@@ -35,6 +35,8 @@ public final class PowerController {
     private var savedMCL: MCLState?
     private var isolationStartedAt: Date?
     private var batteryIsolationActive = false
+    private var batteryIsolationArmed = false
+    private var lastBatteryIsolationRetryTick = -100
     private var batteryIsolationSavedMCL: MCLState?
     private var batteryIsolationSince: Date?
     private var hybrid = HybridState()
@@ -165,13 +167,22 @@ public final class PowerController {
     }
 
     /// Holds the adapter-fed Mac with the battery idle (native charge limit at current SoC).
-    /// Apps draw from the adapter instead of discharging the battery.
+    /// Apps draw from the adapter instead of discharging the battery. When armed, an
+    /// unplug ends the active hold but keeps watching; reconnecting the adapter resumes
+    /// isolation automatically at ≥80% SoC.
     public func setBatteryIsolation(_ enabled: Bool) {
         queue.async { [weak self] in
+            guard let self else { return }
+            self.batteryIsolationArmed = enabled
+            self.lastBatteryIsolationRetryTick = -100
             if enabled {
-                self?.beginBatteryIsolationOnQueue()
+                self.beginBatteryIsolationOnQueue()
+            } else if self.batteryIsolationActive {
+                self.endBatteryIsolationOnQueue(userInitiated: true)
             } else {
-                self?.endBatteryIsolationOnQueue(userInitiated: true)
+                self.lastError = nil
+                self.lastAction = "Battery isolation off"
+                self.publish()
             }
         }
     }
@@ -186,6 +197,26 @@ public final class PowerController {
     public func setFanCustomRPM(_ rpm: Double) {
         queue.async { [weak self] in
             self?.applyFanPresetOnQueue(.custom, customRPM: rpm)
+        }
+    }
+
+    /// Immediately reasserts the active fan target (used after quitting another fan utility).
+    public func refreshFanHold() {
+        queue.async { [weak self] in
+            guard let self, self.fanControl.active, let target = self.fanControl.targetRPM else { return }
+            self.sample = self.telemetry.read()
+            self.helperState = self.helper.status()
+            guard self.helperState.reachable, self.helperState.fanCapable else { return }
+            do {
+                let held = try self.helper.fanHold(rpm: target, leaseSeconds: Self.fanLeaseSeconds, force: true)
+                self.helperState = held
+                self.lastFanRenewTick = self.tickCount
+                self.fanControl.error = nil
+                self.lastAction = String(format: "Fan target %.0f RPM reasserted", target)
+            } catch {
+                self.fanControl.error = error.localizedDescription
+            }
+            self.publish()
         }
     }
 
@@ -261,6 +292,7 @@ public final class PowerController {
         hybridNextPulseAt = nil
         hybridWindow.removeAll()
         var restoredBatteryLimit = false
+        batteryIsolationArmed = false
         if batteryIsolationActive {
             batteryIsolationActive = false
             if let saved = batteryIsolationSavedMCL {
@@ -326,6 +358,16 @@ public final class PowerController {
 
         if batteryIsolationActive {
             handleBatteryIsolationTickOnQueue()
+        } else if batteryIsolationArmed,
+                  !isolationActive,
+                  !hybrid.enabled,
+                  sample.adapterAttachedSMC,
+                  sample.soc >= 80,
+                  tickCount - lastBatteryIsolationRetryTick >= 5 {
+            lastBatteryIsolationRetryTick = tickCount
+            if mcl.supported {
+                beginBatteryIsolationOnQueue()
+            }
         }
 
         handleLidAwakeTickOnQueue()
@@ -347,6 +389,7 @@ public final class PowerController {
             publish()
             return
         }
+        batteryIsolationArmed = false
         let clamped = min(max(targetWatts, Self.hybridTargetRange.lowerBound), Self.hybridTargetRange.upperBound)
         sample = telemetry.read()
         mcl = nativeLimit.status()
@@ -778,12 +821,14 @@ public final class PowerController {
             return
         }
         guard sample.adapterAttachedSMC else {
-            lastError = "Connect the AC adapter before enabling battery isolation."
+            lastAction = "Battery isolation armed — waiting for adapter"
+            lastError = nil
             publish()
             return
         }
         guard sample.soc >= 80 else {
-            lastError = "Battery isolation needs at least 80% SoC: PowerUI's charge-limit floor is 80%."
+            lastAction = "Battery isolation armed — waiting for SoC ≥ 80%"
+            lastError = nil
             publish()
             return
         }
@@ -815,6 +860,9 @@ public final class PowerController {
     ) {
         guard batteryIsolationActive else { return }
         batteryIsolationActive = false
+        if userInitiated {
+            batteryIsolationArmed = false
+        }
         let saved = batteryIsolationSavedMCL
         batteryIsolationSavedMCL = nil
         batteryIsolationSince = nil
@@ -850,13 +898,15 @@ public final class PowerController {
 
     private func handleBatteryIsolationTickOnQueue() {        guard batteryIsolationActive, !stopped else { return }
         if !sample.adapterAttachedSMC {
+            lastBatteryIsolationRetryTick = -100
             endBatteryIsolationOnQueue(
                 userInitiated: false,
-                reason: "Adapter unplugged — battery isolation ended",
+                reason: "Adapter unplugged — battery isolation paused; watching for adapter",
                 restoreSavedLimit: true)
             return
         }
         guard mcl.supported else {
+            batteryIsolationArmed = false
             endBatteryIsolationOnQueue(
                 userInitiated: false,
                 reason: "PowerUI became unavailable — battery isolation ended",
@@ -880,6 +930,7 @@ public final class PowerController {
                 mcl = nativeLimit.status()
                 lastAction = "Battery isolation hold moved to \(desired)%"
             } catch {
+                batteryIsolationArmed = false
                 endBatteryIsolationOnQueue(
                     userInitiated: false,
                     reason: "Battery isolation hold update failed — ended",
@@ -1109,6 +1160,7 @@ public final class PowerController {
             publish()
             return
         }
+        batteryIsolationArmed = false
         if batteryIsolationActive {
             endBatteryIsolationOnQueue(
                 userInitiated: false,
@@ -1147,6 +1199,7 @@ public final class PowerController {
 
     private func beginIsolationOnQueue() {
         guard !isolationActive else { return }
+        batteryIsolationArmed = false
         if batteryIsolationActive {
             endBatteryIsolationOnQueue(
                 userInitiated: false,
@@ -1254,6 +1307,7 @@ public final class PowerController {
         if fanControl.active {
             restoreFanAutoOnQueue(reason: "Fans restored for Apple automatic reset")
         }
+        batteryIsolationArmed = false
         if batteryIsolationActive {
             endBatteryIsolationOnQueue(
                 userInitiated: false,
@@ -1329,6 +1383,16 @@ public final class PowerController {
                 headline: "Battery isolated — running on adapter",
                 detail: detail,
                 kind: battery < -0.5 ? .warning : .ok)
+        }
+
+        if batteryIsolationArmed {
+            let detail = sample.adapterAttachedSMC
+                ? "Adapter connected; waiting for SoC ≥ 80%, then battery isolation resumes automatically."
+                : "Adapter unplugged. Reconnect the power adapter; battery isolation resumes automatically at ≥80% SoC."
+            return DisplayStatus(
+                headline: "Battery isolation armed — waiting for adapter",
+                detail: detail,
+                kind: .ok)
         }
 
         if hybrid.enabled {
@@ -1412,6 +1476,7 @@ public final class PowerController {
             helper: helperState,
             isolationActive: isolationActive,
             batteryIsolationActive: batteryIsolationActive,
+            batteryIsolationArmed: batteryIsolationArmed,
             savedMCL: savedMCL,
             hybrid: hybrid,
             lidAwake: lidAwake,

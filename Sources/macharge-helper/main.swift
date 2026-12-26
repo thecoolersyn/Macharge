@@ -4,10 +4,12 @@ import IOKit
 import CSMC
 
 // macharge-helper
-// The only privileged component in MacPowerFlow. It owns writes to one documented-in-practice
-// SMC key, CHIE (adapter input inhibit: 0x08 = disconnected, 0x00 = connected), and holds it
-// only for a short renewable lease. On app crash, lease expiry, unplug, or helper restart it
-// writes CHIE = 0x00 so the adapter is always reconnected. It never writes any other SMC key.
+// The only privileged component in MacPowerFlow. It owns writes to CHIE
+// (adapter input inhibit: 0x08 = disconnected, 0x00 = connected), the SMC fan
+// target/mode keys (F<n>Md / F<n>Tg) under a renewable lease, and the kernel
+// SleepDisabled switch. Each is held only for a short renewable lease; on app
+// crash, lease expiry, unplug, or helper restart CHIE is restored to 0x00,
+// fans return to automatic mode, and SleepDisabled is cleared only if owned.
 //
 // It also owns the kernel SleepDisabled switch (pmset -a disablesleep), because plain power
 // assertions do not override lid-close sleep on a MacBook. That switch is held with the same
@@ -44,6 +46,7 @@ final class HelperEngine {
     private var fanHeld = false
     private var fanDeadlineNanoseconds: UInt64 = 0
     private var fanTargetRPM: Double = 0
+    private var lastFanReassertLog: UInt64 = 0
     private var lastError = ""
 
     init() {
@@ -240,6 +243,30 @@ final class HelperEngine {
         return applied > 0
     }
 
+    /// True when every fan is in manual mode at the clamped target RPM.
+    /// Another fan utility (for example Macs Fan Control) can rewrite F0Md/F0Tg
+    /// behind our back; the maintain loop uses this to reassert the held target.
+    private func fanStateMatchesTarget(_ rpm: Double) -> Bool {
+        let count = fanCount()
+        guard count > 0 else { return false }
+        for index in 0..<min(count, 8) {
+            let modeKey = fanKey(index, "Md")
+            let targetKey = fanKey(index, "Tg")
+            guard readU8Key(modeKey) == 1 else { return false }
+            guard let minimum = readFloatKey(fanKey(index, "Mn")),
+                  let maximum = readFloatKey(fanKey(index, "Mx")),
+                  maximum > 0,
+                  let target = readFloatKey(targetKey) else {
+                return false
+            }
+            let clamped = Float(min(max(rpm, minimum), maximum))
+            if abs(target - Double(clamped)) > 1.5 {
+                return false
+            }
+        }
+        return true
+    }
+
     @discardableResult
     func fanAutoAll() -> Bool {
         let count = fanCount()
@@ -394,8 +421,9 @@ final class HelperEngine {
             }
             let seconds = clampLease(parts.dropFirst(2).first)
             let force = (parts.dropFirst(3).first ?? "0") == "1"
-            let sameTarget = fanHeld && !force && abs(fanTargetRPM - rpm) < 0.5
-            if !sameTarget {
+            let targetChanged = !fanHeld || abs(fanTargetRPM - rpm) >= 0.5
+            let needsApply = targetChanged || force || !fanStateMatchesTarget(rpm)
+            if needsApply {
                 if !applyFanTarget(rpm) {
                     let failure = lastError
                     _ = fanAutoAll()
@@ -403,8 +431,10 @@ final class HelperEngine {
                     fanDeadlineNanoseconds = 0
                     return statusJSON(ok: false, overrideError: failure.isEmpty ? "Fan target failed" : failure)
                 }
+                if targetChanged {
+                    logLine(String(format: "fan manual target %.0f RPM", rpm))
+                }
                 fanTargetRPM = rpm
-                logLine(String(format: "fan manual target %.0f RPM", rpm))
             }
             fanHeld = true
             fanDeadlineNanoseconds = now &+ UInt64(seconds) * 1_000_000_000
@@ -499,11 +529,25 @@ final class HelperEngine {
             sleepDeadlineNanoseconds = 0
             logLine(ok ? "sleep lease expired; SleepDisabled restored" : "sleep lease expired; restore failed: \(lastError)")
         }
-        if fanHeld && now >= fanDeadlineNanoseconds {
-            let ok = fanAutoAll()
-            fanHeld = false
-            fanDeadlineNanoseconds = 0
-            logLine(ok ? "fan lease expired; automatic restored" : "fan lease expired; restore failed: \(lastError)")
+        if fanHeld {
+            if now >= fanDeadlineNanoseconds {
+                let ok = fanAutoAll()
+                fanHeld = false
+                fanDeadlineNanoseconds = 0
+                logLine(ok ? "fan lease expired; automatic restored" : "fan lease expired; restore failed: \(lastError)")
+            } else if !fanStateMatchesTarget(fanTargetRPM) {
+                // Some fan utilities rewrite F0Md/F0Tg after their own schedule.
+                // Reassert our leased target so manual control actually sticks.
+                let ok = applyFanTarget(fanTargetRPM)
+                if now >= (lastFanReassertLog &+ 2_000_000_000) {
+                    lastFanReassertLog = now
+                    if ok {
+                        logLine(String(format: "fan target %.0f RPM reasserted after external override", fanTargetRPM))
+                    } else {
+                        logLine("fan target reassert failed: \(lastError)")
+                    }
+                }
+            }
         }
     }
 }

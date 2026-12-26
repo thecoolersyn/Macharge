@@ -158,8 +158,31 @@ struct ThermalTabView: View {
                     .foregroundStyle(FlowTheme.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if otherFanToolRunning {
-                Text("Macs Fan Control is running and can override SMC fan keys. Quit it to let MacPowerFlow control the fan.")
+            if !runningOtherFanApps.isEmpty {
+                Text("Macs Fan Control is running. While a manual preset is active, MacPowerFlow keeps reasserting its SMC fan target to override it.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(FlowTheme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    quitOtherFanTools()
+                } label: {
+                    Text("Quit Macs Fan Control & Take Over")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(FlowTheme.textPrimary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.white.opacity(0.07))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
+            } else if otherFanHelperInstalled {
+                Text("Macs Fan Control's helper is installed. While a manual preset is active, MacPowerFlow automatically reasserts its SMC fan target if it changes.")
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(FlowTheme.warning)
                     .fixedSize(horizontal: false, vertical: true)
@@ -236,7 +259,7 @@ struct ThermalTabView: View {
                 }
             }
 
-            Text("Presets and custom speed write the SMC fan rate with readback and hold a 12 s renewable lease. Quit or lost helper renews restore automatic mode. Other fan apps can override the same keys.")
+            Text("Presets and custom speed write the SMC fan rate with readback and hold a 12 s renewable lease. While manual speed is active, the helper reasserts the target if another fan utility changes it. Quit or lost helper restores automatic mode.")
                 .font(.system(size: 9.5, weight: .regular))
                 .foregroundStyle(FlowTheme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -246,11 +269,25 @@ struct ThermalTabView: View {
         .flowCard()
     }
 
-    private var otherFanToolRunning: Bool {
-        NSWorkspace.shared.runningApplications.contains { app in
+    private var runningOtherFanApps: [NSRunningApplication] {
+        NSWorkspace.shared.runningApplications.filter { app in
             let name = (app.localizedName ?? "").lowercased()
             let bundle = (app.bundleIdentifier ?? "").lowercased()
             return name.contains("macs fan control") || name.contains("fan control") || bundle.contains("macsfancontrol")
+        }
+    }
+
+    private var otherFanHelperInstalled: Bool {
+        FileManager.default.fileExists(atPath: "/Library/PrivilegedHelperTools/com.crystalidea.macsfancontrol.smcwrite")
+    }
+
+    private func quitOtherFanTools() {
+        let apps = runningOtherFanApps
+        for app in apps {
+            app.terminate()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            model.reassertFanControl()
         }
     }
 

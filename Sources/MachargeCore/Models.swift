@@ -488,6 +488,7 @@ public struct PowerSnapshot: Equatable, Sendable {
     public var helper: HelperState
     public var isolationActive: Bool
     public var batteryIsolationActive: Bool
+    public var batteryIsolationArmed: Bool
     public var savedMCL: MCLState?
     public var hybrid: HybridState
     public var lidAwake: LidAwakeState
@@ -502,6 +503,7 @@ public struct PowerSnapshot: Equatable, Sendable {
         helper: HelperState = HelperState(),
         isolationActive: Bool = false,
         batteryIsolationActive: Bool = false,
+        batteryIsolationArmed: Bool = false,
         savedMCL: MCLState? = nil,
         hybrid: HybridState = HybridState(),
         lidAwake: LidAwakeState = LidAwakeState(),
@@ -515,6 +517,7 @@ public struct PowerSnapshot: Equatable, Sendable {
         self.helper = helper
         self.isolationActive = isolationActive
         self.batteryIsolationActive = batteryIsolationActive
+        self.batteryIsolationArmed = batteryIsolationArmed
         self.savedMCL = savedMCL
         self.hybrid = hybrid
         self.lidAwake = lidAwake
