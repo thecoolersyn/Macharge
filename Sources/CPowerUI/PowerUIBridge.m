@@ -209,7 +209,10 @@ int32_t cmcl_set_limit(int32_t limit, char *errbuf, size_t errlen) {
 
         int32_t enabled = 0;
         if (ReadEnabled(client, &enabled, errbuf, errlen) != 0) return -1;
-        if (!enabled) {
+        // PowerUI treats limit 100 as "no manual hold" and disables MCL itself.
+        // Re-enabling it in that case restores the old limit and makes the 100%
+        // readback loop fail, so only call enableMCL for 80...99.
+        if (!enabled && limit != 100) {
             if (!HasSelector(client, "enableMCL:")) {
                 SetError(errbuf, errlen, @"PowerUISmartChargeClient.enableMCL: missing");
                 return -1;
