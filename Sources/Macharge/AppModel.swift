@@ -248,6 +248,13 @@ final class AppModel: ObservableObject {
 
     func setHybridEnabled(_ enabled: Bool) {
         if enabled {
+            // Exclusive mode: switching to hybrid turns off the other active mode.
+            if snapshot.isolationActive {
+                controller.setAdapterIsolation(false)
+            }
+            if snapshot.batteryIsolationActive || snapshot.batteryIsolationArmed {
+                controller.setBatteryIsolation(false)
+            }
             savedChargeMode = .hybrid
         } else if savedChargeMode == .hybrid {
             savedChargeMode = .nativeLimit
@@ -299,6 +306,12 @@ final class AppModel: ObservableObject {
                 if previous == .batteryIsolation {
                     let raw = UserDefaults.standard.string(forKey: SavedKeys.beforeBatteryIsolation) ?? ""
                     previous = SavedChargeMode(rawValue: raw) ?? .automatic
+                } else if previous == .hybrid {
+                    let soc = snapshot.sample.soc
+                    if (80...100).contains(soc) {
+                        preferredLimit = soc
+                    }
+                    previous = .nativeLimit
                 }
                 if previous != .automatic {
                     UserDefaults.standard.set(previous.rawValue, forKey: SavedKeys.beforeAdapterIsolation)
@@ -318,8 +331,30 @@ final class AppModel: ObservableObject {
 
     func setBatteryIsolation(_ enabled: Bool) {
         if enabled {
+            let snap = snapshot
+            // Exclusive mode: switching to battery isolation turns off the other active mode.
+            if snap.isolationActive {
+                controller.setAdapterIsolation(false)
+            }
+            if snap.hybrid.enabled {
+                controller.setHybrid(enabled: false, targetWatts: hybridTarget)
+            }
             if savedChargeMode != .batteryIsolation {
-                let previous = savedChargeMode
+                var previous = savedChargeMode
+                if previous == .adapterIsolation {
+                    if let saved = snap.savedMCL, saved.enabled, (80...100).contains(saved.limit) {
+                        preferredLimit = saved.limit
+                        previous = .nativeLimit
+                    } else {
+                        previous = .automatic
+                    }
+                } else if previous == .hybrid {
+                    let soc = snap.sample.soc
+                    if (80...100).contains(soc) {
+                        preferredLimit = soc
+                    }
+                    previous = .nativeLimit
+                }
                 if previous != .automatic {
                     UserDefaults.standard.set(previous.rawValue, forKey: SavedKeys.beforeBatteryIsolation)
                 } else {

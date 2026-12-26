@@ -1372,6 +1372,12 @@ public final class PowerController {
         }
 
         if batteryIsolationActive {
+            if battery > 0.8 {
+                return DisplayStatus(
+                    headline: "Battery isolated — macOS calibration override active",
+                    detail: "Battery \(batteryText); adapter \(adapterText). macOS is charging to 100% for battery calibration and is temporarily ignoring Manual Charge Limit. Unplug and reconnect the adapter to clear the override; isolation resumes automatically.",
+                    kind: .warning)
+            }
             let holdText = "\(mcl.limit)%"
             let detail: String
             if battery < -0.5 {
@@ -1409,6 +1415,16 @@ public final class PowerController {
                 headline: String(format: "Hybrid capped — %.1f W average target", hybrid.targetWatts),
                 detail: "Phase: \(phaseText). Battery \(self.sample.batteryPower.map { String(format: "%+.2f W", $0) } ?? "—"), \(hybrid.windowSeconds) s average \(averageText), peak \(peakText). Adapter \(adapterText). Short 1 s native-limit pulses are spaced to average 1–5 W; the adapter supplies system load plus that average.",
                 kind: .charging)
+        }
+
+        if mcl.enabled,
+           sample.adapterAttachedSMC,
+           sample.soc >= mcl.limit,
+           battery > 0.8 {
+            return DisplayStatus(
+                headline: "Charging above native limit — macOS calibration override",
+                detail: "MCL is set to \(mcl.limit)%, but macOS is charging to 100% for battery calibration and temporarily ignoring charge limits. The limit resumes after calibration.",
+                kind: .warning)
         }
 
         switch sample.state {
